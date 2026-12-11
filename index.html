@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>25:00 — Focus</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="ambient-glow"></div>
+
+  <!-- Minimal Top Bar -->
+  <header class="topbar">
+    <div class="menu-wrap">
+      <button class="glass-icon" id="menuBtn" aria-label="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+
+      <!-- Clean Glass Dropdown -->
+      <div class="popover" id="popover">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-num" id="statSessions">0</span>
+            <span class="stat-label">Sessions</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <span class="stat-num" id="statFocused">0m</span>
+            <span class="stat-label">Focused</span>
+          </div>
+        </div>
+
+        <div class="pop-group">
+          <div class="pop-row">
+            <span>Break alarm</span>
+            <div class="seg" id="graceSeg">
+              <button data-sec="30">30s</button>
+              <button data-sec="45" class="active">45s</button>
+            </div>
+          </div>
+
+          <div class="pop-row">
+            <span>Sound</span>
+            <label class="toggle">
+              <input type="checkbox" id="soundToggle" checked />
+              <span></span>
+            </label>
+          </div>
+
+          <div class="pop-row">
+            <span>Desktop popups</span>
+            <label class="toggle">
+              <input type="checkbox" id="notifToggle" />
+              <span></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pop-actions">
+          <button id="testAlarmBtn">Test ringtone</button>
+          <button id="restartBtn">Restart timer</button>
+          <button id="skipBtn">Skip to next</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cycle Dots & Status -->
+    <div class="status-cluster">
+      <div class="cycles" id="cycleDots" title="4 focus rounds = 15m long break">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <span class="status-label" id="statusLabel">Focus</span>
+    </div>
+  </header>
+
+  <!-- Center Stage -->
+  <main class="stage">
+    <nav class="modes">
+      <button class="mode active" data-mode="focus">Focus</button>
+      <button class="mode" data-mode="shortBreak">Break</button>
+      <button class="mode" data-mode="longBreak">Long Break</button>
+    </nav>
+
+    <!-- 3D Lively Tomato Stage -->
+    <div class="tomato-stage" id="tomatoStage">
+      <span class="twist-cue left">‹</span>
+
+      <div class="tomato-rig" id="tomatoRig">
+        <div class="tomato-shadow"></div>
+
+        <div class="tomato" id="tomato">
+          <!-- Sculpted 3D Glossy Tomato SVG -->
+          <svg class="tomato-shell" viewBox="0 0 248 212" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Main 3D spherical red gradient -->
+              <radialGradient id="bodyGrad" cx="38%" cy="32%" r="68%" fx="34%" fy="26%">
+                <stop offset="0%" stop-color="#ff3b42" />
+                <stop offset="42%" stop-color="#e30b17" />
+                <stop offset="78%" stop-color="#b5000d" />
+                <stop offset="100%" stop-color="#690007" />
+              </radialGradient>
+
+              <!-- Lower half slightly warmer bounced light -->
+              <radialGradient id="lowerGrad" cx="46%" cy="56%" r="58%">
+                <stop offset="0%" stop-color="#f21b26" />
+                <stop offset="55%" stop-color="#c90412" />
+                <stop offset="92%" stop-color="#800009" />
+                <stop offset="100%" stop-color="#520005" />
+              </radialGradient>
+
+              <!-- Glossy studio highlight -->
+              <linearGradient id="glossLeft" x1="0%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+                <stop offset="45%" stop-color="#ffcfd2" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+
+              <linearGradient id="glossRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.58" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+
+              <!-- Ambient rim reflection -->
+              <linearGradient id="rimLight" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ff9ea4" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#ff9ea4" stop-opacity="0" />
+              </linearGradient>
+
+              <!-- 3D Calyx green -->
+              <linearGradient id="calyxMain" x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stop-color="#3c7d57" />
+                <stop offset="55%" stop-color="#1e4d32" />
+                <stop offset="100%" stop-color="#0d2618" />
+              </linearGradient>
+
+              <filter id="softBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" />
+              </filter>
+
+              <filter id="tinyBlur" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="1.8" />
+              </filter>
+
+              <!-- Plump lobed tomato silhouette clip -->
+              <clipPath id="tomatoClip">
+                <path d="M 124 14 C 148 11, 174 16, 194 25 C 224 38, 241 72, 242 115 C 242 162, 206 205, 124 205 C 42 205, 6 162, 6 115 C 7 72, 24 38, 54 25 C 74 16, 100 11, 124 14 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Clipped 3D Tomato Body -->
+            <g clip-path="url(#tomatoClip)">
+              <!-- Base body -->
+              <rect x="0" y="0" width="248" height="212" fill="url(#bodyGrad)" />
+
+              <!-- Lower half bowl shading -->
+              <path d="M 0 115 Q 124 146 248 115 L 248 212 L 0 212 Z" fill="url(#lowerGrad)" />
+
+              <!-- Sculpted top lobe valleys (creates the puffy 3D ridges) -->
+              <g filter="url(#softBlur)" opacity="0.58">
+                <path d="M 124 28 C 96 34, 72 48, 56 68" stroke="#6b0008" stroke-width="11" stroke-linecap="round" />
+                <path d="M 124 28 C 152 34, 176 48, 192 68" stroke="#6b0008" stroke-width="11" stroke-linecap="round" />
+                <path d="M 124 28 C 108 38, 96 52, 90 66" stroke="#780009" stroke-width="7" stroke-linecap="round" />
+                <path d="M 124 28 C 140 38, 152 52, 158 66" stroke="#780009" stroke-width="7" stroke-linecap="round" />
+                <!-- Top dimple shadow right under stem -->
+                <ellipse cx="124" cy="27" rx="46" ry="12" fill="#4f0006" />
+              </g>
+
+              <!-- Plump ridge top highlights -->
+              <g filter="url(#tinyBlur)">
+                <!-- Left shoulder shine -->
+                <path d="M 30 56 C 42 32, 74 23, 102 32 C 80 35, 58 46, 46 72 C 36 74, 28 66, 30 56 Z" fill="url(#glossLeft)" opacity="0.72" />
+                <!-- Right shoulder shine -->
+                <path d="M 150 32 C 176 23, 206 34, 218 58 C 204 46, 182 36, 158 38 C 150 38, 146 34, 150 32 Z" fill="url(#glossRight)" opacity="0.65" />
+                <!-- Center lobe glossy crest -->
+                <ellipse cx="124" cy="40" rx="28" ry="9" fill="#ff8f96" opacity="0.34" />
+                <!-- Big studio reflection curve on front-left -->
+                <path d="M 48 64 C 55 46, 78 44, 96 56 C 85 72, 82 92, 83 108 C 66 104, 52 94, 46 80 C 44 74, 45 68, 48 64 Z" fill="url(#glossLeft)" opacity="0.36" />
+                <!-- Right side rim highlight -->
+                <path d="M 192 52 C 212 62, 226 84, 228 112 C 220 98, 208 76, 188 60 Z" fill="url(#glossRight)" opacity="0.45" />
+                <!-- Soft lower bounce highlight -->
+                <ellipse cx="116" cy="184" rx="68" ry="18" fill="url(#rimLight)" opacity="0.48" />
+              </g>
+
+              <!-- Curved Equator Mechanical Seam -->
+              <path d="M 4 116 Q 124 146 244 116" stroke="#360004" stroke-width="4.2" fill="none" />
+              <path d="M 4 119.2 Q 124 149.2 244 119.2" stroke="#ff7a82" stroke-opacity="0.32" stroke-width="1.3" fill="none" />
+
+              <!-- Cylindrical edge vignette for strong 3D depth -->
+              <rect x="0" y="0" width="248" height="212" fill="none" stroke="#3a0004" stroke-opacity="0.35" stroke-width="14" filter="url(#softBlur)" />
+            </g>
+
+            <!-- Sculpted 3D Dark Green Calyx & Stem -->
+            <g>
+              <!-- Soft shadow cast by leaves -->
+              <path d="M 124 27 C 102 24, 80 26, 63 23 C 77 32, 95 35, 113 33 C 96 40, 86 43, 82 47 C 100 42, 113 37, 123 34 C 134 38, 148 43, 165 44 C 154 38, 144 35, 134 32 C 154 30, 173 25, 184 18 C 166 20, 148 23, 132 25 Z"
+                    fill="#3a0005" opacity="0.55" transform="translate(0, 3)" filter="url(#tinyBlur)" />
+
+              <!-- Main 5-leaf calyx -->
+              <path d="M 124 24 C 102 21, 80 22, 62 19 C 77 29, 95 31, 113 30 C 96 36, 86 39, 82 44 C 100 39, 113 34, 124 31 C 135 35, 149 40, 166 41 C 155 35, 144 32, 134 29 C 154 27, 173 22, 185 15 C 166 17, 148 20, 132 22 C 130 14, 128 7, 124 7 C 118 7, 110 15, 108 22 Z"
+                    fill="url(#calyxMain)" />
+
+              <!-- Leaf specular highlights -->
+              <path d="M 124 23 C 104 22, 86 22, 70 21 C 85 26, 100 28, 115 27 Z" fill="#5da67b" opacity="0.45" />
+              <path d="M 132 24 C 148 22, 164 20, 178 17 C 164 23, 148 26, 133 27 Z" fill="#5da67b" opacity="0.4" />
+              <path d="M 123 29 C 110 33, 98 37, 88 41 C 102 36, 113 33, 123 31 Z" fill="#4f946b" opacity="0.42" />
+
+              <!-- 3D Cylindrical Center Stem Nub -->
+              <path d="M 116 25 L 118 14 C 118 11, 130 11, 130 14 L 132 25 C 128 28, 120 28, 116 25 Z" fill="#173d27" />
+              <ellipse cx="124" cy="14" rx="6" ry="2.6" fill="#488c63" />
+              <ellipse cx="123" cy="13.8" rx="3" ry="1.2" fill="#77bd92" opacity="0.6" />
+            </g>
+          </svg>
+
+          <!-- Cute Cursor-Tracking Wiggly Eyes -->
+          <div class="eyes" aria-hidden="true">
+            <div class="eye-wrap left">
+              <div class="brow"></div>
+              <div class="eye" id="eyeLeft">
+                <div class="pupil" id="pupilLeft">
+                  <span class="sparkle big"></span>
+                  <span class="sparkle small"></span>
+                </div>
+                <div class="eyelid-top"></div>
+                <div class="eyelid-bottom"></div>
+              </div>
+              <div class="blush"></div>
+            </div>
+
+            <div class="eye-wrap right">
+              <div class="brow"></div>
+              <div class="eye" id="eyeRight">
+                <div class="pupil" id="pupilRight">
+                  <span class="sparkle big"></span>
+                  <span class="sparkle small"></span>
+                </div>
+                <div class="eyelid-top"></div>
+                <div class="eyelid-bottom"></div>
+              </div>
+              <div class="blush"></div>
+            </div>
+          </div>
+
+          <!-- Curved 3D Mechanical Dial -->
+          <div class="dial-layer">
+            <div class="dial-track" id="dialTrack"></div>
+          </div>
+
+          <!-- White Triangle Pointer -->
+          <div class="pointer"></div>
+        </div>
+      </div>
+
+      <span class="twist-cue right">›</span>
+    </div>
+
+    <!-- Time Readout + Lock Button -->
+    <div class="time-row">
+      <div class="time-wrap">
+        <span class="time-text" id="timeText">25:00</span>
+        <input class="time-input" id="timeInput" type="number" min="1" max="60" />
+      </div>
+
+      <button class="lock-btn" id="lockBtn" title="Unlock to edit time">
+        <svg class="icon-locked" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="3"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        </svg>
+        <svg class="icon-unlocked" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="3"></rect>
+          <path d="M8 11V7a4 4 0 0 1 7.6-1.7"></path>
+        </svg>
+      </button>
+    </div>
+
+    <p class="notice" id="notice"></p>
+
+    <!-- Primary Controls -->
+    <div class="actions">
+      <button class="btn-primary" id="startBtn">Start</button>
+      <button class="btn-ghost hidden" id="snoozeBtn">+1 min</button>
+      <button class="btn-ghost hidden" id="resetBtn">Reset</button>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span class="quote" id="quote" contenteditable="true" spellcheck="false">
+      Stay locked in.
+    </span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

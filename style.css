@@ -1,0 +1,964 @@
+:root {
+  --glass: rgba(255, 255, 255, 0.1);
+  --glass-strong: rgba(15, 18, 24, 0.76);
+  --border: rgba(255, 255, 255, 0.16);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.58);
+  --amber: #ff9f0a;
+  --red: #ff3b30;
+  --green: #34c759;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+  color: var(--text);
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #0b1929;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Background Wallpaper (bg.jpg for Focus, break-bg.jpg for Break) */
+.bg {
+  position: fixed;
+  inset: -20px;
+  z-index: -2;
+  background:
+    url("bg.jpg") center / cover no-repeat,
+    radial-gradient(circle at 70% 20%, #3d7cb8 0%, #143354 50%, #091524 100%);
+  filter: blur(8px) brightness(0.68);
+  transform: scale(1.05);
+}
+
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    url("break-bg.jpg") center / cover no-repeat,
+    radial-gradient(circle at 30% 25%, #3a8d73 0%, #19473e 50%, #0a201d 100%);
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+body.mode-break .bg::after {
+  opacity: 1;
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: box-shadow 0.6s ease, background 0.6s ease;
+}
+
+body.state-grace .ambient-glow {
+  background: rgba(255, 159, 10, 0.08);
+  box-shadow: inset 0 0 110px rgba(255, 159, 10, 0.45);
+}
+
+body.state-alarm .ambient-glow {
+  background: rgba(255, 59, 48, 0.14);
+  box-shadow: inset 0 0 140px rgba(255, 59, 48, 0.78);
+  animation: pulseGlow 1s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+/* Topbar */
+.topbar {
+  width: 100%;
+  padding: 22px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 20;
+}
+
+.menu-wrap {
+  position: relative;
+}
+
+.glass-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.glass-icon:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.glass-icon:active {
+  transform: scale(0.94);
+}
+
+/* Popover Menu */
+.popover {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  width: 248px;
+  background: var(--glass-strong);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.98);
+  transition: all 0.18s ease;
+}
+
+.popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 10px 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.stat-divider {
+  width: 1px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pop-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.pop-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.seg {
+  display: flex;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.seg button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.seg button.active {
+  background: #ffffff;
+  color: #111;
+}
+
+.toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle span {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 99px;
+  transition: 0.2s;
+}
+
+.toggle span::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.2s;
+}
+
+.toggle input:checked + span {
+  background: var(--green);
+}
+
+.toggle input:checked + span::after {
+  transform: translateX(16px);
+}
+
+.pop-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.pop-actions button {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  text-align: left;
+  font-size: 13px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.pop-actions button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Status Cluster */
+.status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.cycles {
+  display: flex;
+  gap: 6px;
+}
+
+.cycles span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: all 0.25s;
+}
+
+.cycles span.done {
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
+}
+
+.cycles span.active {
+  background: rgba(255, 255, 255, 0.72);
+  transform: scale(1.2);
+}
+
+.status-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Center Stage */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: -12px;
+}
+
+.modes {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+}
+
+.mode {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 16px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode:hover {
+  color: #fff;
+}
+
+.mode.active {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* ======================================
+   3D LIVELY TOMATO + WIGGLY EYES
+   ====================================== */
+.tomato-stage {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  perspective: 900px;
+  margin: 2px 0 4px;
+}
+
+.twist-cue {
+  font-size: 26px;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.78);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+
+body.unlocked .twist-cue {
+  opacity: 0.85;
+  animation: cueFloat 1.5s infinite ease-in-out;
+}
+
+@keyframes cueFloat {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+.tomato-rig {
+  position: relative;
+  width: 248px;
+  height: 222px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Soft grounded 3D contact shadow */
+.tomato-shadow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 176px;
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 52%, transparent 74%);
+  filter: blur(5px);
+  pointer-events: none;
+  animation: shadowBreathe 3.8s infinite ease-in-out;
+}
+
+.tomato {
+  position: relative;
+  width: 248px;
+  height: 212px;
+  cursor: pointer;
+  touch-action: none;
+  transform-origin: center 88%;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.34));
+  animation: tomatoBreathe 3.8s infinite ease-in-out;
+  transition: filter 0.3s ease;
+}
+
+body.unlocked .tomato {
+  cursor: grab;
+  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.35)) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.38));
+}
+
+body.unlocked .tomato:active {
+  cursor: grabbing;
+}
+
+/* Jelly squish when poked or clicked */
+.tomato.squish {
+  animation: jellySquish 0.52s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
+/* Gentle happy sway on break */
+body.mode-break .tomato {
+  animation: breakSway 3.4s infinite ease-in-out;
+}
+
+/* Nervous wiggle during grace countdown */
+body.state-grace .tomato {
+  animation: graceNudge 1.8s infinite ease-in-out;
+}
+
+/* Full frantic shake during alarm */
+body.state-alarm .tomato {
+  animation: alarmBounce 0.24s infinite linear;
+  filter: drop-shadow(0 0 36px rgba(255, 59, 48, 0.85)) drop-shadow(0 16px 28px rgba(0, 0, 0, 0.5));
+}
+
+@keyframes tomatoBreathe {
+  0%, 100% { transform: scale(1, 1) translateY(0); }
+  50% { transform: scale(1.018, 0.986) translateY(2px); }
+}
+
+@keyframes shadowBreathe {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.9; }
+  50% { transform: translateX(-50%) scale(1.05); opacity: 1; }
+}
+
+@keyframes jellySquish {
+  0%   { transform: scale(1, 1); }
+  22%  { transform: scale(1.1, 0.88) translateY(6px); }
+  48%  { transform: scale(0.94, 1.07) translateY(-5px); }
+  72%  { transform: scale(1.03, 0.97) translateY(1px); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes breakSway {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+  50% { transform: rotate(2.5deg) translateY(-3px); }
+}
+
+@keyframes graceNudge {
+  0%, 75%, 100% { transform: rotate(0deg) scale(1); }
+  82% { transform: rotate(-4deg) scale(1.03, 0.97); }
+  88% { transform: rotate(4deg) scale(0.98, 1.03); }
+  94% { transform: rotate(-2deg); }
+}
+
+@keyframes alarmBounce {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1.04, 0.96); }
+  25%  { transform: translate(-4px, -4px) rotate(-5deg) scale(0.97, 1.05); }
+  50%  { transform: translate(4px, 1px) rotate(5deg) scale(1.05, 0.95); }
+  75%  { transform: translate(-3px, -3px) rotate(-4deg) scale(0.98, 1.04); }
+  100% { transform: translate(3px, 1px) rotate(4deg) scale(1.03, 0.97); }
+}
+
+.tomato-shell {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Cute Wiggly Eyes */
+.eyes {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 18px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.eye-wrap {
+  position: relative;
+  width: 34px;
+  height: 36px;
+}
+
+.eye {
+  position: relative;
+  width: 34px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #ffffff 60%, #e4e9f2 100%);
+  box-shadow:
+    0 5px 10px rgba(72, 0, 5, 0.52),
+    inset 0 -4px 7px rgba(130, 145, 175, 0.35),
+    0 0 0 1.5px rgba(100, 0, 8, 0.32);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+/* Wide excited eyes when unlocked or alarming */
+body.unlocked .eye {
+  transform: scale(1.08);
+}
+
+body.state-alarm .eye {
+  transform: scale(1.14);
+}
+
+.pupil {
+  position: relative;
+  width: 17px;
+  height: 19px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #2e3240 0%, #0d0f17 70%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  will-change: transform;
+  transition: width 0.2s, height 0.2s;
+}
+
+body.state-alarm .pupil {
+  width: 13px;
+  height: 14px;
+}
+
+.sparkle {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.sparkle.big {
+  width: 6px;
+  height: 6px;
+  top: 3px;
+  left: 3px;
+}
+
+.sparkle.small {
+  width: 2.5px;
+  height: 2.5px;
+  bottom: 3.5px;
+  right: 3.5px;
+  opacity: 0.85;
+}
+
+/* Eyelids for blinking & expressions */
+.eyelid-top,
+.eyelid-bottom {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  height: 105%;
+  background: linear-gradient(180deg, #b80612 0%, #df111e 100%);
+  z-index: 3;
+  transition: transform 0.14s ease-out;
+}
+
+.eyelid-top {
+  top: -105%;
+  border-bottom: 2px solid #750008;
+  border-radius: 0 0 40% 40%;
+}
+
+.eyelid-bottom {
+  bottom: -105%;
+  border-top: 2px solid #8a020c;
+  border-radius: 40% 40% 0 0;
+}
+
+/* Blink animation */
+.eyes.blink .eyelid-top {
+  transform: translateY(104%) !important;
+}
+
+/* Focused expression (locked-in slight squint) */
+body.is-focusing .eyelid-top {
+  transform: translateY(22%);
+}
+
+/* Chill break expression (happy relaxed eyes) */
+body.mode-break .eyelid-bottom {
+  transform: translateY(-34%);
+}
+
+body.mode-break .eyelid-top {
+  transform: translateY(18%);
+}
+
+/* Eyebrows (appear for focus, grace, alarm) */
+.brow {
+  position: absolute;
+  top: -7px;
+  left: 3px;
+  width: 28px;
+  height: 4px;
+  border-radius: 99px;
+  background: #590006;
+  box-shadow: 0 1px 2px rgba(255, 160, 160, 0.25);
+  opacity: 0;
+  transform: translateY(3px) rotate(0deg);
+  transition: all 0.25s ease;
+}
+
+body.is-focusing .eye-wrap.left .brow {
+  opacity: 0.72;
+  transform: translateY(1px) rotate(12deg);
+}
+
+body.is-focusing .eye-wrap.right .brow {
+  opacity: 0.72;
+  transform: translateY(1px) rotate(-12deg);
+}
+
+body.state-grace .eye-wrap.left .brow {
+  opacity: 0.85;
+  transform: translateY(-1px) rotate(-14deg);
+}
+
+body.state-grace .eye-wrap.right .brow {
+  opacity: 0.85;
+  transform: translateY(-1px) rotate(14deg);
+}
+
+body.state-alarm .eye-wrap.left .brow {
+  opacity: 0.95;
+  transform: translateY(3px) rotate(22deg);
+}
+
+body.state-alarm .eye-wrap.right .brow {
+  opacity: 0.95;
+  transform: translateY(3px) rotate(-22deg);
+}
+
+/* Soft cute blush */
+.blush {
+  position: absolute;
+  bottom: -6px;
+  width: 16px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 155, 175, 0.8) 0%, transparent 72%);
+  opacity: 0.35;
+  transition: opacity 0.25s;
+}
+
+.eye-wrap.left .blush { left: -6px; }
+.eye-wrap.right .blush { right: -6px; }
+
+body.mode-break .blush,
+body.unlocked .blush {
+  opacity: 0.85;
+}
+
+/* Curved 3D Mechanical Dial */
+.dial-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 48%;
+}
+
+.dial-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+.tick-num {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(70, 0, 5, 0.65);
+}
+
+.tick-line {
+  width: 2px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 2px rgba(70, 0, 5, 0.45);
+}
+
+.tick.major .tick-line {
+  width: 3px;
+  height: 11px;
+  background: #ffffff;
+}
+
+/* Crisp White Triangle Pointer */
+.pointer {
+  position: absolute;
+  top: 141px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 14px solid #ffffff;
+  filter: drop-shadow(0 2px 3px rgba(60, 0, 5, 0.55));
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* ======================================
+   TIME + LOCK BUTTON + CONTROLS
+   ====================================== */
+.time-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 50px;
+}
+
+.time-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.time-text {
+  font-size: clamp(60px, 8.5vw, 84px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  transition: opacity 0.2s;
+}
+
+body.unlocked .time-text {
+  cursor: pointer;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.45);
+}
+
+.time-input {
+  display: none;
+  width: 170px;
+  font-family: inherit;
+  font-size: clamp(54px, 7.5vw, 72px);
+  font-weight: 600;
+  text-align: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
+  outline: none;
+  padding: 4px 10px;
+}
+
+.time-input::-webkit-inner-spin-button,
+.time-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+.time-wrap.editing .time-text {
+  display: none;
+}
+
+.time-wrap.editing .time-input {
+  display: block;
+}
+
+.lock-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lock-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.lock-btn .icon-unlocked {
+  display: none;
+}
+
+body.unlocked .lock-btn {
+  background: #ffffff;
+  color: #111111;
+  border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
+}
+
+body.unlocked .lock-btn .icon-locked {
+  display: none;
+}
+
+body.unlocked .lock-btn .icon-unlocked {
+  display: block;
+}
+
+.lock-btn.bump {
+  animation: lockBump 0.3s ease;
+}
+
+@keyframes lockBump {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* Subtle Notice Text */
+.notice {
+  min-height: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+}
+
+body.state-grace .notice {
+  color: #ffd166;
+}
+
+body.state-alarm .notice {
+  color: #ff7b72;
+  font-weight: 600;
+}
+
+/* Action Buttons */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-primary {
+  min-width: 140px;
+  padding: 13px 34px;
+  border-radius: 99px;
+  border: none;
+  background: #ffffff;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s, opacity 0.2s;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.btn-primary:active {
+  transform: scale(0.96);
+}
+
+.btn-ghost {
+  padding: 12px 18px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hidden {
+  display: none;
+}
+
+/* Footer */
+.footer {
+  padding: 16px 24px 22px;
+  text-align: center;
+}
+
+.quote {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 4px 12px;
+  border-radius: 8px;
+  outline: none;
+  transition: color 0.2s, background 0.2s;
+}
+
+.quote:hover,
+.quote:focus {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
