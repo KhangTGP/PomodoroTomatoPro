@@ -410,27 +410,46 @@
     testAlarmBtn.textContent = "Test ringtone";
   }
 
-  // --- DESKTOP POPUP NOTIFICATIONS ---
-  function initNotifications() {
+  // --- DESKTOP POPUP NOTIFICATIONS (SERVICE WORKER BACKED) ---
+  let swRegistration = null;
+
+  async function initNotifications() {
+    if ("serviceWorker" in navigator) {
+      try {
+        swRegistration = await navigator.serviceWorker.register("./sw.js");
+      } catch (err) {
+        console.warn("SW registration failed:", err);
+      }
+    }
+
     if ("Notification" in window && Notification.permission === "granted") {
       state.notifs = true;
       notifToggle.checked = true;
     }
   }
 
-  function sendPopup(title, body, sticky = false) {
+  async function sendPopup(title, body, sticky = false) {
     if (!state.notifs || !("Notification" in window) || Notification.permission !== "granted") {
       return;
     }
-    const n = new Notification(title, {
+
+    const options = {
       body,
       requireInteraction: sticky,
-      silent: true,
-    });
-    n.onclick = () => {
-      window.focus();
-      n.close();
+      silent: false,
+      tag: "pomo-alert",
+      renotify: true,
     };
+
+    if (swRegistration && swRegistration.showNotification) {
+      await swRegistration.showNotification(title, options);
+    } else {
+      const n = new Notification(title, options);
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    }
   }
 
   async function handleNotifToggle(checked) {
@@ -455,7 +474,7 @@
     } else {
       state.notifs = false;
       notifToggle.checked = false;
-      notice.textContent = "Popups blocked — open via localhost/Live Server to enable.";
+      notice.textContent = "Popups blocked — allow notifications in browser site settings.";
     }
   }
 
@@ -1054,6 +1073,12 @@
   });
 
   window.addEventListener("resize", () => renderDial(dial.current));
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      tick();
+    }
+  });
 
   const savedQuote = localStorage.getItem("pomo_quote");
   if (savedQuote) quote.textContent = savedQuote;

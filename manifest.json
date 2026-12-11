@@ -1,0 +1,8 @@
+{
+  "name": "3D Tomato Focus",
+  "short_name": "Focus",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1929",
+  "theme_color": "#0b1929"
+}
