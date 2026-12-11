@@ -53,6 +53,15 @@
   const quote = $("quote");
   const modeBtns = document.querySelectorAll(".mode");
 
+  // --- UNTHROTTLED BACKGROUND WEB WORKER ---
+  const timerWorker = new Worker("./worker.js");
+  timerWorker.onmessage = (e) => {
+    if (!e.data) return;
+    if (e.data.type === "TICK" || e.data.type === "DONE") {
+      tick();
+    }
+  };
+
   // --- 3D CURVED DIAL SETUP + SPIN ANIMATION ENGINE ---
   const ticks = [];
   const dial = {
@@ -414,32 +423,6 @@
   // --- DESKTOP POPUP NOTIFICATIONS (SERVICE WORKER BACKED) ---
   let swRegistration = null;
 
-  function syncBgAlarm(active, endAt = 0) {
-    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
-    if (!active) {
-      navigator.serviceWorker.controller.postMessage({ type: "CANCEL_ALARM" });
-      return;
-    }
-
-    const isBreak = state.mode !== "focus";
-    navigator.serviceWorker.controller.postMessage({
-      type: "SCHEDULE_ALARM",
-      endAt,
-      title: isBreak ? "Break's Over!" : "Focus Complete!",
-      body: isBreak
-        ? "Click the tomato to stop the alarm and get back to focus."
-        : "Time for a break — click the tomato to stop the alarm.",
-    });
-  }
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "BG_ALARM_FIRED") {
-        tick();
-      }
-    });
-  }
-
   async function initNotifications() {
     if ("serviceWorker" in navigator) {
       try {
@@ -509,6 +492,7 @@
   function triggerAlarm(reason, statusMsg, noticeMsg, popupTitle, popupBody, tabLabel) {
     stopTestRingtone();
     clearInterval(blinkLoop);
+    timerWorker.postMessage({ type: "STOP" });
     state.windingDown = false;
     state.inGrace = false;
     state.alarming = true;
@@ -541,6 +525,10 @@
     document.body.classList.remove("state-alarm");
     document.body.classList.add("state-grace");
     snoozeBtn.classList.remove("hidden");
+    timerWorker.postMessage({
+      type: "START",
+      endAt: state.graceStart + (state.graceSec + state.graceBonus) * 1000,
+    });
     renderUI();
     tick();
   }
@@ -566,6 +554,7 @@
 
   function clearAlarm() {
     stopTestRingtone();
+    timerWorker.postMessage({ type: "STOP" });
     state.windingDown = false;
     state.inGrace = false;
     state.alarming = false;
@@ -575,7 +564,6 @@
     state.graceBonus = 0;
     document.body.classList.remove("state-grace", "state-alarm");
     stopRingtone();
-    syncBgAlarm(false);
     clearInterval(blinkLoop);
     blinkLoop = null;
     snoozeBtn.classList.add("hidden");
@@ -660,7 +648,6 @@
     const targetMin = DEFAULTS[mode];
 
     if (spinViaZero && dial.current > 0.15) {
-      // Full mechanical unwind to 0, brief beat, then wind smoothly back up
       queueDialSpin([
         {
           to: 0,
@@ -737,17 +724,17 @@
     dial.current = state.leftSec / 60;
     state.running = true;
     state.endAt = Date.now() + state.leftSec * 1000;
-    syncBgAlarm(true, state.endAt);
+    timerWorker.postMessage({ type: "START", endAt: state.endAt });
     squishTomato();
     renderUI();
   }
 
   function pauseTimer() {
     if (!state.running) return;
+    timerWorker.postMessage({ type: "STOP" });
     state.leftSec = Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
     state.running = false;
     state.endAt = null;
-    syncBgAlarm(false);
     dial.current = state.leftSec / 60;
     kickEyes(0, 2.5);
     renderUI();
@@ -755,6 +742,7 @@
 
   function completePhase() {
     if (state.windingDown || state.alarming) return;
+    timerWorker.postMessage({ type: "STOP" });
     state.running = false;
     state.endAt = null;
     state.leftSec = 0;
@@ -798,7 +786,7 @@
       ];
     }
 
-    // Spin the dial all the way back to 0 before ringing (or ring immediately if backgrounded)
+    // Spin the dial back to 0 if visible, or ring immediately if backgrounded
     if (!document.hidden && dial.current > 0.15) {
       state.windingDown = true;
       statusLabel.textContent = "Unwinding";
@@ -1023,6 +1011,10 @@
   snoozeBtn.addEventListener("click", () => {
     if (!state.inGrace) return;
     state.graceBonus += 60;
+    timerWorker.postMessage({
+      type: "START",
+      endAt: state.graceStart + (state.graceSec + state.graceBonus) * 1000,
+    });
     playClick();
     tick();
   });
@@ -1120,5 +1112,4 @@
   renderStats();
   renderUI();
   requestAnimationFrame(animateLively);
-  setInterval(tick, 250);
 })();
