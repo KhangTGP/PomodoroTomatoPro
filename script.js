@@ -384,6 +384,7 @@
   function startRingtone() {
     if (!state.sound) return;
     stopRingtone();
+    wakeAudio();
     customRingtone.currentTime = 0;
     const p = customRingtone.play();
     if (p && typeof p.catch === "function") {
@@ -412,6 +413,32 @@
 
   // --- DESKTOP POPUP NOTIFICATIONS (SERVICE WORKER BACKED) ---
   let swRegistration = null;
+
+  function syncBgAlarm(active, endAt = 0) {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    if (!active) {
+      navigator.serviceWorker.controller.postMessage({ type: "CANCEL_ALARM" });
+      return;
+    }
+
+    const isBreak = state.mode !== "focus";
+    navigator.serviceWorker.controller.postMessage({
+      type: "SCHEDULE_ALARM",
+      endAt,
+      title: isBreak ? "Break's Over!" : "Focus Complete!",
+      body: isBreak
+        ? "Click the tomato to stop the alarm and get back to focus."
+        : "Time for a break — click the tomato to stop the alarm.",
+    });
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "BG_ALARM_FIRED") {
+        tick();
+      }
+    });
+  }
 
   async function initNotifications() {
     if ("serviceWorker" in navigator) {
@@ -548,6 +575,7 @@
     state.graceBonus = 0;
     document.body.classList.remove("state-grace", "state-alarm");
     stopRingtone();
+    syncBgAlarm(false);
     clearInterval(blinkLoop);
     blinkLoop = null;
     snoozeBtn.classList.add("hidden");
@@ -709,6 +737,7 @@
     dial.current = state.leftSec / 60;
     state.running = true;
     state.endAt = Date.now() + state.leftSec * 1000;
+    syncBgAlarm(true, state.endAt);
     squishTomato();
     renderUI();
   }
@@ -718,6 +747,7 @@
     state.leftSec = Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
     state.running = false;
     state.endAt = null;
+    syncBgAlarm(false);
     dial.current = state.leftSec / 60;
     kickEyes(0, 2.5);
     renderUI();
@@ -768,8 +798,8 @@
       ];
     }
 
-    // Spin the dial all the way back to 0 before ringing!
-    if (dial.current > 0.15) {
+    // Spin the dial all the way back to 0 before ringing (or ring immediately if backgrounded)
+    if (!document.hidden && dial.current > 0.15) {
       state.windingDown = true;
       statusLabel.textContent = "Unwinding";
       queueDialSpin([
